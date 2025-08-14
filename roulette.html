@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Roulette</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #222;
+      color: #fff;
+    }
+    canvas {
+      margin-top: 20px;
+      background: #111;
+      border-radius: 50%;
+    }
+    .controls {
+      margin-top: 20px;
+    }
+    input, select, button {
+      padding: 8px;
+      margin: 5px;
+      font-size: 16px;
+    }
+    #result {
+      margin-top: 20px;
+      font-size: 20px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>Roulette</h1>
+  <canvas id="wheel" width="400" height="400"></canvas>
+
+  <div class="controls">
+    <input type="number" id="betAmount" placeholder="Bet Amount">
+    <select id="betColor">
+      <option value="red">Red</option>
+      <option value="black">Black</option>
+      <option value="green">Green (0)</option>
+    </select>
+    <button id="spinBtn">Spin</button>
+  </div>
+
+  <div id="result"></div>
+
+  <script>
+    const canvas = document.getElementById('wheel');
+    const ctx = canvas.getContext('2d');
+    const resultDiv = document.getElementById('result');
+    const spinBtn = document.getElementById('spinBtn');
+
+    const numbers = [
+      {num: 0, color: 'green'},
+      {num: 32, color: 'red'}, {num: 15, color: 'black'},
+      {num: 19, color: 'red'}, {num: 4, color: 'black'},
+      {num: 21, color: 'red'}, {num: 2, color: 'black'},
+      {num: 25, color: 'red'}, {num: 17, color: 'black'},
+      {num: 34, color: 'red'}, {num: 6, color: 'black'},
+      {num: 27, color: 'red'}, {num: 13, color: 'black'},
+      {num: 36, color: 'red'}, {num: 11, color: 'black'},
+      {num: 30, color: 'red'}, {num: 8, color: 'black'},
+      {num: 23, color: 'red'}, {num: 10, color: 'black'},
+      {num: 5, color: 'red'}, {num: 24, color: 'black'},
+      {num: 16, color: 'red'}, {num: 33, color: 'black'},
+      {num: 1, color: 'red'}, {num: 20, color: 'black'},
+      {num: 14, color: 'red'}, {num: 31, color: 'black'},
+      {num: 9, color: 'red'}, {num: 22, color: 'black'},
+      {num: 18, color: 'red'}, {num: 29, color: 'black'},
+      {num: 7, color: 'red'}, {num: 28, color: 'black'},
+      {num: 12, color: 'red'}, {num: 35, color: 'black'},
+      {num: 3, color: 'red'}, {num: 26, color: 'black'}
+    ];
+
+    const sliceAngle = (2 * Math.PI) / numbers.length;
+
+    function drawWheel(rotation = 0) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const radius = canvas.width / 2;
+
+      numbers.forEach((slot, i) => {
+        const angle = i * sliceAngle + rotation;
+        ctx.beginPath();
+        ctx.moveTo(radius, radius);
+        ctx.arc(radius, radius, radius, angle, angle + sliceAngle);
+        ctx.fillStyle = slot.color;
+        ctx.fill();
+        ctx.save();
+        ctx.translate(radius, radius);
+        ctx.rotate(angle + sliceAngle / 2);
+        ctx.fillStyle = 'white';
+        ctx.font = "14px Arial";
+        ctx.fillText(slot.num, radius * 0.7, 5);
+        ctx.restore();
+      });
+
+      ctx.beginPath();
+      ctx.moveTo(radius - 10, 0);
+      ctx.lineTo(radius + 10, 0);
+      ctx.lineTo(radius, 20);
+      ctx.fillStyle = 'yellow';
+      ctx.fill();
+    }
+
+    let spinning = false;
+
+    spinBtn.addEventListener('click', () => {
+      if (spinning) return;
+      spinning = true;
+
+      const betAmount = parseInt(document.getElementById('betAmount').value);
+      const betColor = document.getElementById('betColor').value;
+
+      if (!betAmount || betAmount <= 0) {
+        resultDiv.textContent = 'Enter a valid bet amount!';
+        spinning = false;
+        return;
+      }
+
+      let rotation = 0;
+      let speed = Math.random() * 0.3 + 0.25;
+
+      function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawWheel(rotation);
+        rotation += speed;
+        speed *= 0.99;
+
+        if (speed < 0.002) {
+          const landedIndex = Math.floor(((numbers.length - (rotation % (2 * Math.PI)) / sliceAngle) % numbers.length));
+          const landedSlot = numbers[landedIndex];
+
+          if (betColor === landedSlot.color) {
+            let payout = betColor === 'green' ? betAmount * 14 : betAmount * 2;
+            resultDiv.textContent = `It landed on ${landedSlot.num} (${landedSlot.color}). You won ${payout}!`;
+          } else {
+            resultDiv.textContent = `It landed on ${landedSlot.num} (${landedSlot.color}). You lost ${betAmount}.`;
+          }
+          spinning = false;
+          return;
+        }
+
+        requestAnimationFrame(animate);
+      }
+      animate();
+    });
+
+    drawWheel();
+  </script>
+</body>
+</html>
