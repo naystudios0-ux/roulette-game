@@ -27,6 +27,7 @@
       margin-top: 20px;
       font-size: 20px;
       font-weight: bold;
+      white-space: pre-line;
     }
   </style>
 </head>
@@ -104,14 +105,33 @@
       ctx.fill();
     }
 
+    function getUserId() {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('user') || 'guest';
+    }
+
+    async function sendBet(userId, betAmount, betColor, landedColor) {
+      try {
+        const response = await fetch('http://localhost:3000/bet', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId, betAmount, betColor, landedColor })
+        });
+        return await response.json();
+      } catch (err) {
+        return { success: false, message: 'Server error. Make sure your backend is running.' };
+      }
+    }
+
     let spinning = false;
 
-    spinBtn.addEventListener('click', () => {
+    spinBtn.addEventListener('click', async () => {
       if (spinning) return;
       spinning = true;
 
       const betAmount = parseInt(document.getElementById('betAmount').value);
       const betColor = document.getElementById('betColor').value;
+      const userId = getUserId();
 
       if (!betAmount || betAmount <= 0) {
         resultDiv.textContent = 'Enter a valid bet amount!';
@@ -132,12 +152,18 @@
           const landedIndex = Math.floor(((numbers.length - (rotation % (2 * Math.PI)) / sliceAngle) % numbers.length));
           const landedSlot = numbers[landedIndex];
 
-          if (betColor === landedSlot.color) {
-            let payout = betColor === 'green' ? betAmount * 14 : betAmount * 2;
-            resultDiv.textContent = `It landed on ${landedSlot.num} (${landedSlot.color}). You won ${payout}!`;
-          } else {
-            resultDiv.textContent = `It landed on ${landedSlot.num} (${landedSlot.color}). You lost ${betAmount}.`;
-          }
+          sendBet(userId, betAmount, betColor, landedSlot.color).then(result => {
+            if(result.success) {
+              if(result.won) {
+                resultDiv.textContent = `It landed on ${landedSlot.num} (${landedSlot.color}). You won ${result.payout}!\nYour balance: ${result.bucks}`;
+              } else {
+                resultDiv.textContent = `It landed on ${landedSlot.num} (${landedSlot.color}). You lost ${betAmount}.\nYour balance: ${result.bucks}`;
+              }
+            } else {
+              resultDiv.textContent = result.message;
+            }
+          });
+
           spinning = false;
           return;
         }
